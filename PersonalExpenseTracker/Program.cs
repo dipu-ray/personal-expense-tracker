@@ -1,20 +1,24 @@
-﻿using Microsoft.Data.SqlClient;
+﻿using PersonalExpenseTracker.Data;
 
 Console.WriteLine("===== Personal Expense Tracker =====");
 
-var connectionString =
-    "Server=(localdb)\\MSSQLLocalDB;Database=PersonalExpenseTracker;Trusted_Connection=True;TrustServerCertificate=True;";
-
-try
+if (DatabaseHelper.TestConnection())
 {
-    using var connection = new SqlConnection(connectionString);
+    Console.WriteLine("Database connected successfully!");
+
+    using var connection = DatabaseHelper.GetConnection();
     connection.Open();
-    Console.WriteLine("SQL Server connection works!");
-}
-catch (Exception ex)
-{
-    Console.WriteLine("Connection failed: " + ex.Message);
+
+    using var command = new Microsoft.Data.SqlClient.SqlCommand(
+        "SELECT Id, Name FROM Categories ORDER BY Id ASC", connection);
+    using var reader = command.ExecuteReader();
+
+    Console.WriteLine("\nCategories:");
+    while (reader.Read())
+    {
+        Console.WriteLine($"{reader["Id"]}. {reader["Name"]}");
+    }
 }
 
-Console.WriteLine("Press any key to exit...");
+Console.WriteLine("\nPress any key to exit...");
 Console.ReadKey();
