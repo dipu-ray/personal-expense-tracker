@@ -5,11 +5,11 @@ namespace PersonalExpenseTracker.Services
 {
     public class ExpenseService
     {
-        private readonly IRepository<Expense> _expenseRepository;
+        private readonly ExpenseRepository _expenseRepository;
         private readonly IRepository<Category> _categoryRepository;
 
         public ExpenseService(
-            IRepository<Expense> expenseRepository,
+            ExpenseRepository expenseRepository,
             IRepository<Category> categoryRepository)
         {
             _expenseRepository = expenseRepository;
@@ -19,6 +19,18 @@ namespace PersonalExpenseTracker.Services
         public List<Expense> GetAllExpenses() => _expenseRepository.GetAll();
 
         public Expense? GetExpense(int id) => _expenseRepository.GetById(id);
+
+        public List<Expense> Search(ExpenseFilter filter)
+        {
+            if (filter.From.HasValue && filter.To.HasValue && filter.From > filter.To)
+                return new List<Expense>();
+
+            if (filter.MinAmount.HasValue && filter.MaxAmount.HasValue
+                && filter.MinAmount > filter.MaxAmount)
+                return new List<Expense>();
+
+            return _expenseRepository.Search(filter);
+        }
 
         public (bool Success, string Message) AddExpense(Expense expense)
         {

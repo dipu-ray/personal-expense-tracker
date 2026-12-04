@@ -8,11 +8,16 @@ namespace PersonalExpenseTracker.UI
     {
         private readonly ExpenseService _expenseService;
         private readonly CategoryService _categoryService;
+        private readonly BudgetService _budgetService;
 
-        public ExpenseMenu(ExpenseService expenseService, CategoryService categoryService)
+        public ExpenseMenu(
+            ExpenseService expenseService,
+            CategoryService categoryService,
+            BudgetService budgetService)
         {
             _expenseService = expenseService;
             _categoryService = categoryService;
+            _budgetService = budgetService;
         }
 
         public void Show()
@@ -76,6 +81,19 @@ namespace PersonalExpenseTracker.UI
 
             var (success, message) = _expenseService.AddExpense(expense);
             ConsoleHelper.ShowMessage(success, message);
+
+            // Check budget and display an alert if the expense is added successfully
+            if (success)
+            {
+                string? warning = _budgetService.CheckBudgetWarning(expense.CategoryId, expense.Date);
+                if (warning != null)
+                {
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("\n" + warning);
+                    Console.ResetColor();
+                }
+            }
+
             ConsoleHelper.Pause();
         }
 
@@ -100,6 +118,19 @@ namespace PersonalExpenseTracker.UI
 
             var (success, message) = _expenseService.UpdateExpense(updated);
             ConsoleHelper.ShowMessage(success, message);
+
+            // Check budget after editing as well
+            if (success)
+            {
+                string? warning = _budgetService.CheckBudgetWarning(updated.CategoryId, updated.Date);
+                if (warning != null)
+                {
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("\n" + warning);
+                    Console.ResetColor();
+                }
+            }
+
             ConsoleHelper.Pause();
         }
 
@@ -123,7 +154,7 @@ namespace PersonalExpenseTracker.UI
             ConsoleHelper.Pause();
         }
 
-        // নতুন ও এডিট দুই ক্ষেত্রেই একই ইনপুট কোড ব্যবহার হয়
+        // Same input code is used for both adding and editing
         private Expense? ReadExpenseDetails(Expense expense)
         {
             var categories = _categoryService.GetAllCategories();

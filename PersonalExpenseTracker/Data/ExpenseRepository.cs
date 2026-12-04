@@ -87,6 +87,66 @@ namespace PersonalExpenseTracker.Data
             return command.ExecuteNonQuery() > 0;
         }
 
+        public List<Expense> Search(ExpenseFilter filter)
+        {
+            var expenses = new List<Expense>();
+            var conditions = new List<string>();
+
+            using var connection = DatabaseHelper.GetConnection();
+            connection.Open();
+            using var command = new SqlCommand();
+            command.Connection = connection;
+
+            if (!string.IsNullOrWhiteSpace(filter.Keyword))
+            {
+                conditions.Add("e.Description LIKE @Keyword");
+                command.Parameters.AddWithValue("@Keyword", "%" + filter.Keyword.Trim() + "%");
+            }
+            if (filter.CategoryId.HasValue)
+            {
+                conditions.Add("e.CategoryId = @CategoryId");
+                command.Parameters.AddWithValue("@CategoryId", filter.CategoryId.Value);
+            }
+            if (filter.From.HasValue)
+            {
+                conditions.Add("e.ExpenseDate >= @From");
+                command.Parameters.AddWithValue("@From", filter.From.Value.Date);
+            }
+            if (filter.To.HasValue)
+            {
+                conditions.Add("e.ExpenseDate <= @To");
+                command.Parameters.AddWithValue("@To", filter.To.Value.Date);
+            }
+            if (filter.MinAmount.HasValue)
+            {
+                conditions.Add("e.Amount >= @Min");
+                command.Parameters.AddWithValue("@Min", filter.MinAmount.Value);
+            }
+            if (filter.MaxAmount.HasValue)
+            {
+                conditions.Add("e.Amount <= @Max");
+                command.Parameters.AddWithValue("@Max", filter.MaxAmount.Value);
+            }
+            if (filter.PaymentMethod.HasValue)
+            {
+                conditions.Add("e.PaymentMethod = @Method");
+                command.Parameters.AddWithValue("@Method", filter.PaymentMethod.Value.ToString());
+            }
+
+            string sql = SelectWithCategory;
+            if (conditions.Count > 0)
+                sql += " WHERE " + string.Join(" AND ", conditions);
+            sql += " ORDER BY e.ExpenseDate DESC, e.Id DESC";
+
+            command.CommandText = sql;
+            using var reader = command.ExecuteReader();
+
+            while (reader.Read())
+                expenses.Add(MapExpense(reader));
+
+            return expenses;
+        }
+
         private static void AddParameters(SqlCommand command, Expense expense)
         {
             command.Parameters.AddWithValue("@Amount", expense.Amount);
