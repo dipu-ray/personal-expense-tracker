@@ -1,23 +1,41 @@
-﻿using PersonalExpenseTracker.Data;
+﻿using PersonalExpenseTracker.Models;
 
-Console.WriteLine("===== Personal Expense Tracker =====");
+Console.WriteLine("===== Models Test =====\n");
 
-if (DatabaseHelper.TestConnection())
+Transaction expense = new Expense
 {
-    Console.WriteLine("Database connected successfully!");
+    Id = 1,
+    Amount = 250.50m,
+    Date = DateTime.Today,
+    Description = "Lunch",
+    CategoryId = 1,
+    CategoryName = "Food",
+    PaymentMethod = PaymentMethod.BKash
+};
 
-    using var connection = DatabaseHelper.GetConnection();
-    connection.Open();
+Transaction income = new Income
+{
+    Id = 1,
+    Amount = 30000m,
+    Date = DateTime.Today,
+    Source = "Salary"
+};
 
-    using var command = new Microsoft.Data.SqlClient.SqlCommand(
-        "SELECT Id, Name FROM Categories ORDER BY Id ASC", connection);
-    using var reader = command.ExecuteReader();
+// Polymorphism: Same method, different output
+List<Transaction> transactions = new() { expense, income };
+foreach (var t in transactions)
+{
+    Console.WriteLine(t.GetSummary());
+}
 
-    Console.WriteLine("\nCategories:");
-    while (reader.Read())
-    {
-        Console.WriteLine($"{reader["Id"]}. {reader["Name"]}");
-    }
+// Encapsulation test: Prevents negative amounts
+try
+{
+    expense.Amount = -100;
+}
+catch (ArgumentException ex)
+{
+    Console.WriteLine("\nError caught: " + ex.Message);
 }
 
 Console.WriteLine("\nPress any key to exit...");
