@@ -1,42 +1,40 @@
-﻿using PersonalExpenseTracker.Models;
+﻿using PersonalExpenseTracker.Data;
+using PersonalExpenseTracker.Services;
+using PersonalExpenseTracker.UI;
+using PersonalExpenseTracker.Utilities;
 
-Console.WriteLine("===== Models Test =====\n");
-
-Transaction expense = new Expense
+if (!DatabaseHelper.TestConnection())
 {
-    Id = 1,
-    Amount = 250.50m,
-    Date = DateTime.Today,
-    Description = "Lunch",
-    CategoryId = 1,
-    CategoryName = "Food",
-    PaymentMethod = PaymentMethod.BKash
-};
-
-Transaction income = new Income
-{
-    Id = 1,
-    Amount = 30000m,
-    Date = DateTime.Today,
-    Source = "Salary"
-};
-
-// Polymorphism: Same method, different output
-List<Transaction> transactions = new() { expense, income };
-foreach (var t in transactions)
-{
-    Console.WriteLine(t.GetSummary());
+    Console.WriteLine("Cannot start: database connection failed.");
+    Console.ReadKey();
+    return;
 }
 
-// Encapsulation test: Prevents negative amounts
-try
-{
-    expense.Amount = -100;
-}
-catch (ArgumentException ex)
-{
-    Console.WriteLine("\nError caught: " + ex.Message);
-}
+// Create and wire up dependencies
+var categoryRepository = new CategoryRepository();
+var categoryService = new CategoryService(categoryRepository);
+var categoryMenu = new CategoryMenu(categoryService);
 
-Console.WriteLine("\nPress any key to exit...");
-Console.ReadKey();
+while (true)
+{
+    Console.Clear();
+    Console.WriteLine("===== Personal Expense & Budget Tracker =====");
+    Console.WriteLine("1. Manage Categories");
+    Console.WriteLine("0. Exit");
+
+    int choice = ConsoleHelper.ReadInt("\nChoose an option: ");
+
+    switch (choice)
+    {
+        case 1:
+            categoryMenu.Show();
+            break;
+        case 0:
+            Console.WriteLine("Goodbye!");
+            return;
+        default:
+            ConsoleHelper.ShowMessage(false, "Invalid option.");
+            ConsoleHelper.Pause();
+            break;
+    }
+}
